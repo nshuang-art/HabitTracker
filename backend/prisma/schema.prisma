@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model achievements {
+  achievement_id    Int                 @id @default(autoincrement())
+  name              String              @db.VarChar(100)
+  description       String?
+  xp_reward         Int?                @default(50)
+  user_achievements user_achievements[]
+}
+
+model daily_missions {
+  mission_id   Int       @id @default(autoincrement())
+  user_id      Int
+  title        String?   @db.VarChar(100)
+  description  String?
+  xp_reward    Int?      @default(25)
+  completed    Boolean?  @default(false)
+  mission_date DateTime? @default(dbgenerated("CURRENT_DATE")) @db.Date
+  users        users     @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction, map: "fk_mission_user")
+}
+
+model focus_sessions {
+  session_id       Int       @id @default(autoincrement())
+  user_id          Int
+  duration_minutes Int
+  activity         String?   @db.VarChar(100)
+  completed        Boolean?  @default(false)
+  created_at       DateTime? @default(now()) @db.Timestamp(6)
+  users            users     @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction, map: "fk_focus_user")
+}
+
+model goal_steps {
+  step_id   Int      @id @default(autoincrement())
+  goal_id   Int
+  step_name String?  @db.VarChar(100)
+  completed Boolean? @default(false)
+  goals     goals    @relation(fields: [goal_id], references: [goal_id], onDelete: Cascade, onUpdate: NoAction, map: "fk_step_goal")
+}
+
+model goals {
+  goal_id     Int          @id @default(autoincrement())
+  user_id     Int
+  title       String       @db.VarChar(100)
+  description String?
+  target_date DateTime?    @db.Date
+  progress    Int?         @default(0)
+  status      String?      @default("Active") @db.VarChar(30)
+  goal_steps  goal_steps[]
+  users       users        @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction, map: "fk_goal_user")
+}
+
+model habit_logs {
+  log_id          Int       @id @default(autoincrement())
+  habit_id        Int
+  completed       Boolean?  @default(false)
+  completion_date DateTime? @default(dbgenerated("CURRENT_DATE")) @db.Date
+  habits          habits    @relation(fields: [habit_id], references: [habit_id], onDelete: Cascade, onUpdate: NoAction, map: "fk_log_habit")
+}
+
+model habits {
+  habit_id    Int          @id @default(autoincrement())
+  user_id     Int
+  title       String       @db.VarChar(100)
+  description String?
+  category    String?      @db.VarChar(50)
+  difficulty  String?      @db.VarChar(20)
+  frequency   String?      @db.VarChar(50)
+  xp_reward   Int?         @default(10)
+  created_at  DateTime?    @default(now()) @db.Timestamp(6)
+  habit_logs  habit_logs[]
+  users       users        @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction, map: "fk_habit_user")
+}
+
+model journal_entries {
+  entry_id   Int       @id @default(autoincrement())
+  user_id    Int
+  content    String
+  mood       String?   @db.VarChar(50)
+  created_at DateTime? @default(now()) @db.Timestamp(6)
+  users      users     @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction, map: "fk_journal_user")
+}
+
+model notifications {
+  notification_id Int       @id @default(autoincrement())
+  user_id         Int
+  message         String
+  read_status     Boolean?  @default(false)
+  created_at      DateTime? @default(now()) @db.Timestamp(6)
+  users           users     @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction, map: "fk_notification_user")
+}
+
+model user_achievements {
+  user_id        Int
+  achievement_id Int
+  unlocked_at    DateTime?    @default(now()) @db.Timestamp(6)
+  achievements   achievements @relation(fields: [achievement_id], references: [achievement_id], onDelete: Cascade, onUpdate: NoAction, map: "fk_user_achievement_achievement")
+  users          users        @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction, map: "fk_user_achievement_user")
+
+  @@id([user_id, achievement_id])
+}
+
+model users {
+  user_id               Int                 @id @default(autoincrement())
+  username              String              @db.VarChar(50)
+  email                 String              @unique @db.VarChar(100)
+  password_hash         String              @db.VarChar(255)
+  reset_token           String?
+  reset_token_expiry    DateTime?
+  xp                    Int?                @default(0)
+  level                 Int?                @default(1)
+  created_at            DateTime?           @default(now()) @db.Timestamp(6)
+  daily_missions        daily_missions[]
+  focus_sessions        focus_sessions[]
+  goals                 goals[]
+  habits                habits[]
+  journal_entries       journal_entries[]
+  notifications         notifications[]
+  user_achievements     user_achievements[]
+}
+
